@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מתווים לקורס MOOC: AI בשירות למידה דיפרנציאלית</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Warm Neutrals & Subtle Sage -->
+    <!-- Application Structure Plan: A tab-based SPA structure was chosen to allow users to easily compare the four distinct course outlines without excessive scrolling. A main navigation bar allows switching between outlines, with the selected outline's content dynamically rendered below. This dashboard-like approach facilitates direct comparison and understanding of each pedagogical strategy. An introductory section provides context, and a summary visualization (radar chart) synthesizes the relationship between AI tools and Tomlinson's dimensions, providing a high-level overview. This structure prioritizes user-driven exploration and clarity over a linear presentation. -->
+    <!-- Visualization & Content Choices: Report Info: Four course outlines. Goal: Compare structures and tool usage. Viz/Method: Interactive tabs for navigation, content cards for each unit's details (HTML/Tailwind), and a radar chart (Chart.js/Canvas) to visually compare the focus of each AI tool across Tomlinson's four dimensions. Interaction: Clicking tabs updates the main content view. The radar chart provides a static, at-a-glance summary. Justification: This combination makes dense, structured text easily digestible and comparable. The chart offers a powerful visual synthesis that's hard to achieve with text alone. Library/Method: Vanilla JS for interactivity, Chart.js for visualization, Tailwind for styling. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Assistant', sans-serif;
+        }
+        .active-tab {
+            background-color: #34495e;
+            color: #ffffff;
+            border-color: #34495e;
+        }
+        .tab-btn {
+            transition: all 0.3s ease-in-out;
+        }
+        .content-card {
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+        }
+        .content-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .chart-container { 
+            position: relative; 
+            width: 100%; 
+            max-width: 500px; 
+            margin-left: auto; 
+            margin-right: auto; 
+            height: 350px;
+            max-height: 400px; 
+        }
+        @media (min-width: 768px) { 
+            .chart-container { 
+                height: 400px; 
+            } 
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-5xl font-bold text-slate-900 mb-2">AI בשירות למידה דיפרנציאלית</h1>
+            <p class="text-lg text-slate-600 max-w-3xl mx-auto">חקירה אינטראקטיבית של 4 מתווים אפשריים לקורס MOOC המיועד למורים</p>
+        </header>
+
+        <main>
+            <section id="introduction" class="mb-12 bg-white p-6 rounded-xl shadow-sm">
+                <h2 class="text-2xl font-bold text-slate-800 mb-4 text-center">מתווים אפשריים</h2>
+                <p class="text-slate-700 leading-relaxed text-center max-w-4xl mx-auto">
+                    אפליקציה זו מציגה ארבע גישות פדגוגיות שונות לבניית קורס מקוון למורים, המתמקד בשילוב כלי בינה מלאכותית לקידום הוראה דיפרנציאלית. כל מתווה מתבסס על עקרונות המודל של קרול אן טומלינסון ומשלב כלים המאושרים על ידי משרד החינוך. השתמשו בניווט כדי לעבור בין המתווים, להשוות בין הגישות ולבחון כיצד כל אחת מהן מציעה ליישם למידה מותאמת אישית בכיתה ההטרוגנית.
+                </p>
+            </section>
+            
+            <nav class="flex flex-wrap justify-center gap-2 md:gap-4 mb-10" id="tabs-container">
+            </nav>
+
+            <div id="content-container" class="bg-white p-4 sm:p-6 md:p-8 rounded-2xl shadow-lg min-h-[500px]">
+            </div>
+
+            <section id="visualization" class="mt-16">
+                <h2 class="text-3xl font-bold text-slate-800 mb-4 text-center">סינתזה חזותית: התאמת הכלים לממדי טומלינסון</h2>
+                <p class="text-slate-600 text-center mb-8 max-w-3xl mx-auto">
+                    התרשים הבא ממפה את כלי ה-AI המרכזיים לארבעת הממדים של הוראה דיפרנציאלית (תוכן, תהליך, תוצר וסביבה). התרשים מדגיש את החוזקות המרכזיות של כל כלי ומסייע להבין כיצד ניתן למנף אותם באופן אסטרטגי כדי לתת מענה לשונות בין הלומדים.
+                </p>
+                <div class="chart-container">
+                    <canvas id="aiToolsChart"></canvas>
+                </div>
+            </section>
+        </main>
+        
+        <footer class="text-center mt-16 py-6 border-t border-slate-200">
+            <p class="text-slate-500">פותח ככלי תומך החלטה לבחירת מתווה קורס MOOC | 2024</p>
+        </footer>
+
+    </div>
+
+    <script>
+        const courseData = {
+            outline1: {
+                title: 'הגישה הקלאסית',
+                subtitle: 'התאמה על פי ממדי המודל של טומלינסון',
+                units: [
+                    { title: 'יחידה 1: מבוא', content: 'מהי הוראה דיפרנציאלית (מודל טומלינסון), אתגר הכיתה ההטרוגנית, סקירת כלי AI ושימוש אתי.' },
+                    { title: 'יחידה 2: התאמת התוכן', principle: 'מתן גישה לתכנים מגוונים המותאמים לרמות שונות.', tools: '<strong>ChatGPT:</strong> יצירת טקסטים ברמות קריאות שונות. <strong>NotebookLM:</strong> בניית מאגרי מידע אישיים לתלמידים.' },
+                    { title: 'יחידה 3: התאמת התהליך', principle: 'למידה בקצב, דרך ומסלול גמיש.', tools: '<strong>Gemini:</strong> יצירת תרגילים אינטראקטיביים ועוזר הוראה וירטואלי. <strong>Google Classroom:</strong> הקצאת מטלות ומסלולים שונים.' },
+                    { title: 'יחידה 4: התאמת התוצר', principle: 'הבעת הבנה בדרכים מגוונות ויצירתיות.', tools: '<strong>Canva:</strong> עיצוב תוצרים ויזואליים. <strong>Gemini:</strong> סיוע בסיעור מוחות ותכנון תוצרים.' },
+                    { title: 'יחידה 5: סביבה והערכה', principle: 'יצירת סביבות גמישות והערכה מתמדת.', tools: '<strong>Google Classroom:</strong> ניהול עבודה בקבוצות. <strong>Gemini / Google Forms:</strong> יצירת מבדקי אבחון.' },
+                    { title: 'יחידה 6: פרויקט סיכום', content: 'תכנון והגשת מערך שיעור דיפרנציאלי מלא המשלב לפחות שלושה כלי AI.' }
+                ]
+            },
+            outline2: {
+                title: 'הגישה הפרויקטלית',
+                subtitle: 'מהרעיון לכיתה הדיפרנציאלית',
+                units: [
+                    { title: 'יחידה 1: אבחון ומיפוי צרכים', content: 'שימוש ב-Google Forms ו-Gemini ליצירת שאלוני עניין, סגנונות למידה ובדיקת ידע קודם.' },
+                    { title: 'יחידה 2: תכנון יחידת לימוד', content: 'שימוש ב-ChatGPT לניסוח שאלות גדולות וב-NotebookLM לאיסוף ואוצרות של תכנים מגוונים.' },
+                    { title: 'יחידה 3: פיתוח פעילויות מותאמות', content: 'שימוש ב-Gemini לעיצוב "לוח בחירה" וב-Canva ליצירת תבניות עבודה ויזואליות.' },
+                    { title: 'יחידה 4: בניית הערכה דיפרנציאלית', content: 'שימוש ב-ChatGPT ליצירת מחוונים גמישים ותכנון משימות ביצוע מגוונות.' },
+                    { title: 'יחידה 5: ניהול הכיתה והפרויקט', content: 'שימוש ב-Google Classroom לארגון חומרים לקבוצות גמישות ואסטרטגיות ניהול זמן.' },
+                    { title: 'יחידה 6: הצגה ורפלקציה', content: 'הצגת יחידות הלימוד שהמורים פיתחו וקבלת משוב עמיתים.' }
+                ]
+            },
+            outline3: {
+                title: 'הגישה מבוססת הכלים',
+                subtitle: 'ארגז הכלים הדיגיטלי להוראה דיפרנציאלית',
+                units: [
+                    { title: 'יחידה 1: תפיסה ומפת דרכים', content: 'מבוא לעקרונות ההוראה הדיפרנציאלית וסקירת "ארגז הכלים" הדיגיטלי.' },
+                    { title: 'יחידה 2: מנוע התוכן - ChatGPT ו-NotebookLM', focus: 'התאמת תוכן ותהליך.', content: 'כתיבת פרומפטים אפקטיביים ובניית מאגרי ידע לחקר עצמאי.' },
+                    { title: 'יחידה 3: המנוע היצירתי - Canva', focus: 'התאמת תוצר.', content: 'התנסות ביצירת תוצרים מגוונים ועיצוב תבניות לפרויקטים.' },
+                    { title: 'יחידה 4: העוזר האינטראקטיבי - Gemini', focus: 'התאמת תהליך ותוצר.', content: 'בניית תרגילים, משחקים וסימולציות. שימוש כ"מורה פרטי".' },
+                    { title: 'יחידה 5: המרכז הכיתתי - Google Classroom', focus: 'התאמת סביבה ותהליך.', content: 'ניהול מטלות דיפרנציאלי, יצירת מרחבים שיתופיים וניהול קבוצות.' },
+                    { title: 'יחידה 6: סינרגיה ויישום', content: 'פרויקט גמר: פתרון אתגר דיפרנציאלי מהכיתה באמצעות שילוב כלים.' }
+                ]
+            },
+            outline4: {
+                title: 'הגישה ממוקדת הלומד',
+                subtitle: 'לתת מענה לכל תלמיד ותלמידה',
+                units: [
+                    { title: 'יחידה 1: הבנת השונות בין הלומדים', content: 'מבוא לעיצוב אוניברסלי ללמידה (UDL) וזיהוי פרופילי למידה באמצעות כלי AI.' },
+                    { title: 'יחידה 2: תמיכה בתלמידים מתקשים', content: 'שימוש ב-ChatGPT לפישוט, Gemini למתן פיגומים ו-Canva ליצירת עזרים חזותיים.' },
+                    { title: 'יחידה 3: אתגור תלמידים מתקדמים', content: 'שימוש ב-NotebookLM לחקר עצמאי וב-ChatGPT לחקירת שאלות מורכבות.' },
+                    { title: 'יחידה 4: הגברת מוטיבציה וחיבור', content: 'שימוש ב-Gemini ליצירת פרויקטים מבוססי עניין וב-Canva למשחוק (Gamification).' },
+                    { title: 'יחידה 5: תמיכה באוכלוסיות ייחודיות', content: 'מענה לעולים חדשים ובעלי מוגבלויות באמצעות תרגום, הקראה ויצירת חומרים רב-חושיים.' },
+                    { title: 'יחידה 6: פרויקט סיכום', content: 'בניית "פרופיל לומד" ותכנון תוכנית למידה אישית עבורו.' }
+                ]
+            }
+        };
+
+        const contentContainer = document.getElementById('content-container');
+        const tabsContainer = document.getElementById('tabs-container');
+        let activeTab = 'outline1';
+
+        function renderContent(outlineKey) {
+            const data = courseData[outlineKey];
+            if (!data) return;
+
+            contentContainer.innerHTML = ''; 
+
+            let headerHTML = `
+                <div class="text-center mb-8">
+                    <h3 class="text-2xl md:text-3xl font-bold text-slate-800">${data.title}</h3>
+                    <p class="text-md md:text-lg text-slate-500">${data.subtitle}</p>
+                </div>
+            `;
+
+            let unitsHTML = '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">';
+            data.units.forEach(unit => {
+                unitsHTML += `
+                    <div class="content-card bg-slate-50 border border-slate-200 rounded-xl p-5 flex flex-col">
+                        <h4 class="font-bold text-lg text-slate-900 mb-2">${unit.title}</h4>
+                        ${unit.focus ? `<p class="text-sm font-semibold text-teal-600 mb-2">מיקוד: ${unit.focus}</p>` : ''}
+                        ${unit.principle ? `<p class="text-sm italic text-slate-600 mb-2">${unit.principle}</p>` : ''}
+                        <p class="text-slate-700 flex-grow">${unit.content || ''}</p>
+                        ${unit.tools ? `<div class="mt-4 pt-3 border-t border-slate-200"><p class="text-sm text-slate-800">${unit.tools}</p></div>` : ''}
+                    </div>
+                `;
+            });
+            unitsHTML += '</div>';
+
+            contentContainer.innerHTML = headerHTML + unitsHTML;
+        }
+
+        function createTabs() {
+            Object.keys(courseData).forEach(key => {
+                const button = document.createElement('button');
+                button.textContent = courseData[key].title;
+                button.className = `tab-btn text-slate-700 border-2 border-slate-300 bg-white hover:bg-slate-100 font-semibold py-2 px-6 rounded-full`;
+                if (key === activeTab) {
+                    button.classList.add('active-tab');
+                }
+                button.onclick = () => {
+                    activeTab = key;
+                    updateActiveTab();
+                    renderContent(key);
+                };
+                tabsContainer.appendChild(button);
+            });
+        }
+
+        function updateActiveTab() {
+            const buttons = tabsContainer.getElementsByTagName('button');
+            for (let i = 0; i < buttons.length; i++) {
+                const key = Object.keys(courseData)[i];
+                if (key === activeTab) {
+                    buttons[i].classList.add('active-tab');
+                } else {
+                    buttons[i].classList.remove('active-tab');
+                }
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            createTabs();
+            renderContent(activeTab);
+
+            const ctx = document.getElementById('aiToolsChart').getContext('2d');
+            const chartData = {
+                labels: ['תוכן', 'תהליך', 'תוצר', 'סביבת למידה'],
+                datasets: [
+                    {
+                        label: 'ChatGPT & NotebookLM',
+                        data: [5, 4, 3, 2],
+                        fill: true,
+                        backgroundColor: 'rgba(52, 152, 219, 0.2)',
+                        borderColor: 'rgb(52, 152, 219)',
+                        pointBackgroundColor: 'rgb(52, 152, 219)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgb(52, 152, 219)'
+                    },
+                    {
+                        label: 'Gemini',
+                        data: [3, 5, 4, 4],
+                        fill: true,
+                        backgroundColor: 'rgba(231, 76, 60, 0.2)',
+                        borderColor: 'rgb(231, 76, 60)',
+                        pointBackgroundColor: 'rgb(231, 76, 60)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgb(231, 76, 60)'
+                    },
+                    {
+                        label: 'Canva',
+                        data: [2, 2, 5, 3],
+                        fill: true,
+                        backgroundColor: 'rgba(26, 188, 156, 0.2)',
+                        borderColor: 'rgb(26, 188, 156)',
+                        pointBackgroundColor: 'rgb(26, 188, 156)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgb(26, 188, 156)'
+                    },
+                     {
+                        label: 'Google Classroom',
+                        data: [3, 4, 3, 5],
+                        fill: true,
+                        backgroundColor: 'rgba(241, 196, 15, 0.2)',
+                        borderColor: 'rgb(241, 196, 15)',
+                        pointBackgroundColor: 'rgb(241, 196, 15)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgb(241, 196, 15)'
+                    }
+                ]
+            };
+            new Chart(ctx, {
+                type: 'radar',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    elements: {
+                        line: {
+                            borderWidth: 3
+                        }
+                    },
+                    scales: {
+                        r: {
+                            angleLines: {
+                                display: true,
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            },
+                            suggestedMin: 0,
+                            suggestedMax: 5,
+                             pointLabels: {
+                                font: {
+                                    size: 14,
+                                    family: "'Assistant', sans-serif"
+                                },
+                                color: '#334155'
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            },
+                             ticks: {
+                                backdropColor: 'rgba(255, 255, 255, 0.75)',
+                                color: '#64748b'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                font: {
+                                    size: 12,
+                                    family: "'Assistant', sans-serif"
+                                },
+                                color: '#475569'
+                            }
+                        },
+                        tooltip: {
+                            bodyFont: {
+                                family: "'Assistant', sans-serif"
+                            },
+                            titleFont: {
+                                family: "'Assistant', sans-serif"
+                            }
+                        }
+                    }
+                },
+            });
+        });
+    </script>
+
+</body>
+</html>
